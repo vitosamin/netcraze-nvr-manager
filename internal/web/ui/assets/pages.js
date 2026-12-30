@@ -961,12 +961,19 @@ async function renderCameras(view, ctx) {
     } else {
       const rows = cams.map((cam) => {
         const probe = cam.runtime && cam.runtime.probe ? cam.runtime.probe : {};
-        const probed = !!(cam.runtime && cam.runtime.probe_at && new Date(cam.runtime.probe_at).getFullYear() > 2000);
-        const probeText = probed
-          ? cam.runtime.probe_error
-            ? "ошибка проверки"
-            : `${(probe.codec || "?").toUpperCase()} · ${probe.width || "?"}×${probe.height || "?"} · ${Math.round(Number(probe.fps) || 0)} fps${probe.bitrate > 0 ? ` · ${fmtBps(probe.bitrate)}` : ""}`
-          : "ещё не проверялся";
+        const recActive = !!(cam.recorder && cam.recorder.state === "recording");
+        const probeErr = !!(cam.runtime && cam.runtime.probe_error && !recActive);
+        const profile = cam.onvif && Array.isArray(cam.onvif.profiles)
+          ? (cam.onvif.profiles.find((p) => p.token === cam.onvif.main_profile) || cam.onvif.profiles[0])
+          : null;
+        const profileText = profile && profile.encoding
+          ? `${String(profile.encoding).toUpperCase()} · ${profile.width || "?"}×${profile.height || "?"} · ${Math.round(Number(profile.fps) || 0)} fps${profile.bitrate > 0 ? ` · ${fmtBps(profile.bitrate)}` : ""}`
+          : "";
+        const probeText = probeErr
+          ? "ошибка проверки"
+          : probe.codec
+            ? `${String(probe.codec).toUpperCase()} · ${probe.width || "?"}×${probe.height || "?"} · ${Math.round(Number(probe.fps) || 0)} fps${probe.bitrate > 0 ? ` · ${fmtBps(probe.bitrate)}` : ""}`
+            : profileText || "ещё не проверялся";
         const rec = cam.recorder ? recorderState(cam.recorder.state) : { label: cameraStateLabel(cam), tone: cameraTone(cam) };
         const ev = eventState(cam.runtime ? cam.runtime.event_state : "none");
         const thumb = liveReady && cam.enabled && cam.has_main_url
@@ -974,7 +981,7 @@ async function renderCameras(view, ctx) {
           : "";
         const errors = [];
         if (cam.recorder && cam.recorder.last_error) errors.push(`Запись: ${cam.recorder.last_error}`);
-        if (cam.runtime && cam.runtime.probe_error) errors.push(`Проверка потока: ${cam.runtime.probe_error}`);
+        if (probeErr) errors.push(`Проверка потока: ${cam.runtime.probe_error}`);
         if (cam.record_mode === "motion" && cam.runtime && cam.runtime.event_state !== "subscribed") errors.push("Режим движения не получает ONVIF-события");
         if (cam.runtime && cam.runtime.event_error) errors.push(`События: ${cam.runtime.event_error}`);
         const actionsRow = isAdmin

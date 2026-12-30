@@ -12,6 +12,7 @@ import (
 	"github.com/vitosamin/netcraze-nvr-manager/internal/events"
 	"github.com/vitosamin/netcraze-nvr-manager/internal/onvif"
 	"github.com/vitosamin/netcraze-nvr-manager/internal/probe"
+	"github.com/vitosamin/netcraze-nvr-manager/internal/recorder"
 )
 
 const (
@@ -130,11 +131,24 @@ func (a *App) probeLoop(ctx context.Context) {
 
 func (a *App) probeAll(ctx context.Context) {
 	cfg := a.Config()
+	// An RTSP stream is often limited to one or two connections per camera.
+	// While the recorder owns the main stream, probing it again makes many
+	// cameras reject the extra session and turns a working camera into a
+	// false "offline" state.
+	busy := make(map[string]bool)
+	for _, st := range a.Recorder.Status() {
+		if st.State == recorder.StateRecording || st.State == recorder.StateStarting {
+			busy[st.CameraID] = true
+		}
+	}
 	for _, cam := range a.Cameras() {
 		if ctx.Err() != nil || a.Monitor.Guard() {
 			return
 		}
 		if !cam.Enabled {
+			continue
+		}
+		if busy[cam.ID] {
 			continue
 		}
 		pctx, cancel := context.WithTimeout(ctx, 18*time.Second)

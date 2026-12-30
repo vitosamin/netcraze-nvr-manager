@@ -34,7 +34,7 @@ sh /tmp/install-nvr.sh --key NVR-XXXX-XXXX-XXXX-XXXX-XXXX --storage /tmp/mnt/<uu
 `install-github.sh` определяет архитектуру по `uname -m` и `/opt/etc/opkg.conf`,
 скачивает `SHA256SUMS` и архив последнего релиза с GitHub, сверяет SHA-256,
 распаковывает архив и запускает `install.sh install`. Параметр `--storage`
-необязателен. Для конкретной версии добавьте `--version 0.1.1`, для ручного
+необязателен. Для конкретной версии добавьте `--version 0.1.2`, для ручного
 выбора архитектуры - `--arch arm64` (или `armv7`, `mipsel`). Опции `--no-deps`,
 `--no-start` и `--skip-arch-check` передаются установщику.
 
@@ -45,10 +45,10 @@ sh /tmp/install-nvr.sh --key NVR-XXXX-XXXX-XXXX-XXXX-XXXX --storage /tmp/mnt/<uu
 или собирается локально в `dist/`:
 
 ```text
-netcraze-nvr_0.1.1_linux_arm64.tar.gz
-netcraze-nvr_0.1.1_linux_armv7.tar.gz
-netcraze-nvr_0.1.1_linux_mipsel.tar.gz
-netcraze-nvr_0.1.1_linux_amd64.tar.gz  (для стенда/разработки)
+netcraze-nvr_0.1.2_linux_arm64.tar.gz
+netcraze-nvr_0.1.2_linux_armv7.tar.gz
+netcraze-nvr_0.1.2_linux_mipsel.tar.gz
+netcraze-nvr_0.1.2_linux_amd64.tar.gz  (для стенда/разработки)
 ```
 
 Внутри архива: `install.sh`, `install-github.sh`, `S99netcraze-nvr.in`,
@@ -57,7 +57,7 @@ netcraze-nvr_0.1.1_linux_amd64.tar.gz  (для стенда/разработки
 ```sh
 mkdir -p /tmp/nvr-install
 cd /tmp/nvr-install
-tar -xzf /tmp/netcraze-nvr_0.1.1_linux_arm64.tar.gz
+tar -xzf /tmp/netcraze-nvr_0.1.2_linux_arm64.tar.gz
 ./install.sh install --key NVR-XXXX-XXXX-XXXX-XXXX-XXXX --storage /tmp/mnt/<uuid-накопителя>
 ```
 
@@ -165,7 +165,7 @@ sh /tmp/install-nvr.sh --update
 
 ```sh
 mkdir -p /tmp/nvr-update && cd /tmp/nvr-update
-tar -xzf /tmp/netcraze-nvr_0.1.1_linux_arm64.tar.gz
+tar -xzf /tmp/netcraze-nvr_0.1.2_linux_arm64.tar.gz
 ./install.sh update
 ```
 
@@ -200,9 +200,9 @@ IPK и feed собираются скриптом `scripts/build-release.sh` в 
 В `dist/` собираются:
 
 ```text
-netcraze-nvr_0.1.1-1_aarch64-3.10.ipk
-netcraze-nvr_0.1.1-1_armv7-3.2.ipk
-netcraze-nvr_0.1.1-1_mipsel-3.4.ipk
+netcraze-nvr_0.1.2-1_aarch64-3.10.ipk
+netcraze-nvr_0.1.2-1_armv7-3.2.ipk
+netcraze-nvr_0.1.2-1_mipsel-3.4.ipk
 feed/aarch64-k3.10/Packages
 feed/aarch64-k3.10/Packages.gz
 feed/armv7sf-k3.2/...
@@ -212,7 +212,7 @@ feed/mipselsf-k3.4/...
 Установка:
 
 ```sh
-opkg install ./netcraze-nvr_0.1.1-1_aarch64-3.10.ipk
+opkg install ./netcraze-nvr_0.1.2-1_aarch64-3.10.ipk
 ```
 
 Пакет зависит от `ffmpeg`, `ffprobe`, `go2rtc`. IPK не содержит

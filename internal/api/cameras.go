@@ -81,20 +81,25 @@ func (s *Server) cameraView(cam config.Camera, rec *recorder.Status) cameraView 
 			HasPassword: cam.ONVIF.Password != "",
 		}
 	}
-	// Online is primarily the result of the last probe. Before the first probe
-	// (or when its result is stale), an active recorder or event subscription
-	// is a useful positive signal.
 	probeTTL := time.Duration(s.app.Config().Recording.ProbeSeconds*2+90) * time.Second
-	if cam.Enabled {
-		if !v.Runtime.ProbeAt.IsZero() && time.Since(v.Runtime.ProbeAt) < probeTTL {
-			v.Online = v.Runtime.ProbeError == ""
-		} else if rec != nil && rec.State == recorder.StateRecording {
-			v.Online = true
-		} else {
-			v.Online = v.Runtime.EventState == app.EventStateSubscribed
-		}
-	}
+	v.Online = cameraOnline(cam.Enabled, v.Runtime, rec, probeTTL, time.Now())
 	return v
+}
+
+// cameraOnline prefers an active recorder over a probe result: a successful
+// recording proves the camera is reachable, while a failed periodic probe may
+// simply mean the camera rejects an extra RTSP connection.
+func cameraOnline(enabled bool, rt app.RuntimeInfo, rec *recorder.Status, probeTTL time.Duration, now time.Time) bool {
+	if !enabled {
+		return false
+	}
+	if rec != nil && rec.State == recorder.StateRecording {
+		return true
+	}
+	if !rt.ProbeAt.IsZero() && now.Sub(rt.ProbeAt) < probeTTL {
+		return rt.ProbeError == ""
+	}
+	return rt.EventState == app.EventStateSubscribed
 }
 
 func (s *Server) cameraViews() []cameraView {
