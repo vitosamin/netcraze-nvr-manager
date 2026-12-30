@@ -318,7 +318,7 @@ start_and_check() {
     return 0
   fi
   say "Запускаю службу"
-  sleep 0.5
+  sleep 1
   if init_ctl start; then
     sleep 1
     if init_ctl status >/dev/null 2>&1; then

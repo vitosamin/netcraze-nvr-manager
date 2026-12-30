@@ -46,7 +46,7 @@ usage() {
   --key KEY      одноразовый ключ установки (обязателен для установки)
   --update       обновить существующую установку без ключа
   --storage PATH путь к внешнему накопителю
-  --version V    версия релиза, например 0.1.2 (по умолчанию последний релиз)
+  --version V    версия релиза, например 0.1.3 (по умолчанию последний релиз)
   --arch ARCH    arm64, armv7, mipsel или amd64 (по умолчанию определяется сам)
   --no-deps      не устанавливать пакеты Entware через opkg
   --no-start     не запускать службу после установки
@@ -122,12 +122,26 @@ fetch() {
   url=$1
   out=$2
   if have curl; then
-    curl -fsSL --connect-timeout 15 --max-time 300 "$url" -o "$out"
+    tool=curl
   elif have wget; then
-    wget -q -O "$out" "$url"
+    tool=wget
   else
     die "нужен curl или wget для скачивания релиза"
   fi
+  attempt=0
+  while [ "$attempt" -lt 3 ]; do
+    attempt=$((attempt + 1))
+    if [ "$tool" = curl ]; then
+      curl -fsSL --connect-timeout 15 --max-time 300 "$url" -o "$out" && return 0
+    else
+      wget -q -O "$out" "$url" && return 0
+    fi
+    if [ "$attempt" -lt 3 ]; then
+      echo "Повтор загрузки ($attempt/3): $url" >&2
+      sleep 2
+    fi
+  done
+  return 1
 }
 
 ARCH=$(detect_arch)

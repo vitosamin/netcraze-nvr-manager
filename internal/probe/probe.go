@@ -71,14 +71,21 @@ func Probe(ctx context.Context, binary, streamURL string, timeout time.Duration)
 		}
 		return Info{}, fmt.Errorf("ffprobe: %s", logx.Redact(msg))
 	}
+	return parseOutput(stdout.Bytes())
+}
+
+func parseOutput(data []byte) (Info, error) {
 	var raw rawProbe
-	if err := json.Unmarshal(stdout.Bytes(), &raw); err != nil {
+	if err := json.Unmarshal(data, &raw); err != nil {
 		return Info{}, fmt.Errorf("ffprobe: некорректный JSON: %w", err)
 	}
 	if len(raw.Streams) == 0 {
 		return Info{}, errors.New("ffprobe: видеопоток не найден")
 	}
 	s := raw.Streams[0]
+	if s.Width <= 0 || s.Height <= 0 {
+		return Info{}, errors.New("ffprobe: камера не отдала видеокадры (поток занят или недоступен)")
+	}
 	out := Info{
 		Codec:    strings.ToLower(s.CodecName),
 		Width:    s.Width,
