@@ -1,0 +1,10 @@
+.dev/
+.build/
+.cache/
+dist/
+*.test
+*.out
+__pycache__/
+STATE.md
+auto.crt
+auto.key

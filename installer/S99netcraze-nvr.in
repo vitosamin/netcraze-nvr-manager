@@ -1,0 +1,105 @@
+#!/bin/sh
+#
+# Netcraze NVR Manager service for Entware.
+# Installed as /opt/etc/init.d/S99netcraze-nvr and started by rc.unslung at boot.
+#
+
+NAME=netcraze-nvr
+PREFIX="@PREFIX@"
+DAEMON="$PREFIX/sbin/netcraze-nvr"
+CONFIG_DIR="$PREFIX/etc/netcraze-nvr"
+STATE_DIR="$PREFIX/var/netcraze-nvr"
+RUNTIME_DIR="/tmp/netcraze-nvr"
+PIDFILE="$STATE_DIR/netcraze-nvr.pid"
+CONSOLE_LOG="$STATE_DIR/console.log"
+PATH="$PREFIX/sbin:$PREFIX/bin:$PATH"
+export PATH
+
+is_running() {
+  [ -f "$PIDFILE" ] || return 1
+  pid=$(cat "$PIDFILE" 2>/dev/null || true)
+  [ -n "$pid" ] || return 1
+  kill -0 "$pid" 2>/dev/null
+}
+
+start() {
+  if [ ! -x "$DAEMON" ]; then
+    echo "$NAME: не найден $DAEMON"
+    return 1
+  fi
+  if is_running; then
+    echo "$NAME: уже запущен (pid $(cat "$PIDFILE"))"
+    return 0
+  fi
+  rm -f "$PIDFILE"
+  mkdir -p "$CONFIG_DIR" "$STATE_DIR" "$RUNTIME_DIR" || return 1
+  chmod 700 "$CONFIG_DIR" "$STATE_DIR" "$RUNTIME_DIR" 2>/dev/null || true
+  if command -v start-stop-daemon >/dev/null 2>&1; then
+    start-stop-daemon -S -b -m -p "$PIDFILE" -x "$DAEMON" -- \
+      -config-dir "$CONFIG_DIR" -state-dir "$STATE_DIR" -runtime-dir "$RUNTIME_DIR" \
+      >>"$CONSOLE_LOG" 2>&1
+  else
+    "$DAEMON" -config-dir "$CONFIG_DIR" -state-dir "$STATE_DIR" -runtime-dir "$RUNTIME_DIR" \
+      >>"$CONSOLE_LOG" 2>&1 &
+    echo $! > "$PIDFILE"
+  fi
+  sleep 1
+  if is_running; then
+    echo "$NAME: запущен (pid $(cat "$PIDFILE"))"
+    return 0
+  fi
+  echo "$NAME: не удалось запустить, смотрите $CONSOLE_LOG"
+  tail -n 5 "$CONSOLE_LOG" 2>/dev/null || true
+  rm -f "$PIDFILE"
+  return 1
+}
+
+stop() {
+  if ! is_running; then
+    rm -f "$PIDFILE"
+    echo "$NAME: не запущен"
+    return 0
+  fi
+  pid=$(cat "$PIDFILE")
+  kill -TERM "$pid" 2>/dev/null || true
+  i=0
+  while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 20 ]; do
+    sleep 0.5
+    i=$((i + 1))
+  done
+  if kill -0 "$pid" 2>/dev/null; then
+    kill -KILL "$pid" 2>/dev/null || true
+  fi
+  rm -f "$PIDFILE"
+  echo "$NAME: остановлен"
+  return 0
+}
+
+status() {
+  if is_running; then
+    echo "$NAME: работает (pid $(cat "$PIDFILE"))"
+    return 0
+  fi
+  echo "$NAME: остановлен"
+  return 3
+}
+
+case "$1" in
+  start)
+    start
+    ;;
+  stop)
+    stop
+    ;;
+  restart|reload)
+    stop
+    start
+    ;;
+  status)
+    status
+    ;;
+  *)
+    echo "Использование: $0 {start|stop|restart|status}"
+    exit 1
+    ;;
+esac
