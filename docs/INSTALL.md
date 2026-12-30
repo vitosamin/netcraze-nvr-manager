@@ -19,8 +19,26 @@
 4. Убедитесь, что на `/opt` достаточно места. Бинарник занимает около
    12 МБ, предыдущая версия при обновлении - ещё столько же; ffmpeg, ffprobe
    и go2rtc из Entware требуют дополнительного места.
+5. Получите одноразовый ключ установки у владельца репозитория. Для установки
+   нужен интернет: GitHub, сервер ключей и репозитории `opkg`.
 
-## Установка из релиза
+## Установка одной командой с GitHub
+
+На роутере по SSH под root:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/vitosamin/netcraze-nvr-manager/main/install-github.sh -o /tmp/install-nvr.sh
+sh /tmp/install-nvr.sh --key NVR-XXXX-XXXX-XXXX-XXXX-XXXX --storage /tmp/mnt/<uuid-накопителя>
+```
+
+`install-github.sh` определяет архитектуру по `uname -m` и `/opt/etc/opkg.conf`,
+скачивает `SHA256SUMS` и архив последнего релиза с GitHub, сверяет SHA-256,
+распаковывает архив и запускает `install.sh install`. Параметр `--storage`
+необязателен. Для конкретной версии добавьте `--version 0.1.0`, для ручного
+выбора архитектуры - `--arch arm64` (или `armv7`, `mipsel`). Опции `--no-deps`,
+`--no-start` и `--skip-arch-check` передаются установщику.
+
+## Установка из архива вручную
 
 Релиз скачивается со страницы
 [Releases](https://github.com/vitosamin/netcraze-nvr-manager/releases/latest)
@@ -33,21 +51,24 @@ netcraze-nvr_0.1.0_linux_mipsel.tar.gz
 netcraze-nvr_0.1.0_linux_amd64.tar.gz  (для стенда/разработки)
 ```
 
-Внутри архива: `install.sh`, `S99netcraze-nvr.in`, `bin/netcraze-nvr`,
-`ARCH`, `VERSION`, лицензии и документация.
+Внутри архива: `install.sh`, `install-github.sh`, `S99netcraze-nvr.in`,
+`bin/netcraze-nvr`, `ARCH`, `VERSION`, лицензии и документация.
 
 ```sh
 mkdir -p /tmp/nvr-install
 cd /tmp/nvr-install
 tar -xzf /tmp/netcraze-nvr_0.1.0_linux_arm64.tar.gz
-./install.sh install --storage /tmp/mnt/<uuid-накопителя>
+./install.sh install --key NVR-XXXX-XXXX-XXXX-XXXX-XXXX --storage /tmp/mnt/<uuid-накопителя>
 ```
 
 Что делает установщик:
 
 - проверяет архитектуру по `ARCH` и `opkg.conf`/`uname`;
 - проверяет RAM и свободное место в `/opt`;
-- при необходимости вызывает `opkg update` и `opkg install ffmpeg ffprobe go2rtc`;
+- при необходимости вызывает `opkg update` и
+  `opkg install ffmpeg ffprobe go2rtc curl`;
+- отправляет `--key` на сервер активации и требует ответ `ok: true`;
+  без ключа или с использованным ключом установка завершается ошибкой;
 - копирует бинарник в `/opt/sbin/netcraze-nvr`;
 - устанавливает `/opt/etc/init.d/S99netcraze-nvr`, который запускается
   `rc.unslung` при загрузке Entware;
@@ -62,10 +83,29 @@ tar -xzf /tmp/netcraze-nvr_0.1.0_linux_arm64.tar.gz
 
 Опции:
 
+- `--key KEY` - одноразовый ключ установки (обязателен для `install`).
 - `--binary PATH` - использовать указанный бинарник.
-- `--no-deps` - не вызывать opkg (зависимости уже установлены).
+- `--no-deps` - не вызывать opkg (зависимости и `curl` уже установлены).
 - `--no-start` - только разложить файлы.
 - `--skip-arch-check` - только для стенда/разработки.
+
+## Ключ установки
+
+Ключ выдаёт владелец репозитория. Формат: `NVR-XXXX-XXXX-XXXX-XXXX-XXXX`.
+Ключ одноразовый. Установщик отправляет его на
+`https://smartsystem39.ru/nvr-key/activate`, сервер помечает ключ
+использованным и отклоняет повтор. Команды `update`, `rollback`, `uninstall` и
+`status` ключ не требуют.
+
+Проверка ключа выполняется после установки зависимостей и до замены файлов
+приложения. Если установка сорвётся позже (например, хранилище не прошло
+проверку или служба не запустилась), ключ уже будет списан; владелец может
+вернуть его вручную на сервере.
+
+Репозиторий публичный: исходники и архивы доступны всем. Проверка ключа в
+установщике рассчитана на обычный сценарий; подготовленный пользователь может
+собрать проект из исходников или обойти проверку. Для строгого ограничения
+нужен закрытый репозиторий с бинарниками или лицензирование в самом приложении.
 
 ## Первый вход
 
@@ -140,7 +180,12 @@ tar -xzf /tmp/netcraze-nvr_0.1.1_linux_arm64.tar.gz
 Перед обновлением рекомендуется скачать резервную копию конфигурации в
 веб-интерфейсе.
 
-## IPK и локальный feed Entware
+## IPK и локальный feed Entware (локальная сборка)
+
+IPK и feed собираются скриптом `scripts/build-release.sh` в `dist/`, но не
+загружаются в публичный релиз: `opkg install` ставит пакет мимо проверки
+одноразового ключа. Ключ проверяется установщиком `install.sh`, поэтому
+обычный путь установки - архив релиза или `install-github.sh`.
 
 В `dist/` собираются:
 

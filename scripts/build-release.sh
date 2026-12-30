@@ -26,6 +26,10 @@ copy_common() {
   mkdir -p "$stage/bin"
   cp installer/install.sh "$stage/install.sh"
   chmod 755 "$stage/install.sh"
+  if [ -f install-github.sh ]; then
+    cp install-github.sh "$stage/install-github.sh"
+    chmod 755 "$stage/install-github.sh"
+  fi
   cp installer/S99netcraze-nvr.in "$stage/S99netcraze-nvr.in"
   cp VERSION "$stage/VERSION"
   cp LICENSE "$stage/LICENSE"

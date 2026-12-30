@@ -22,6 +22,9 @@ if [ "$#" -gt 0 ]; then
   shift
 fi
 
+ACTIVATION_URL=${NVR_ACTIVATION_URL:-https://smartsystem39.ru/nvr-key/activate}
+KEY=""
+
 PROG=$0
 die() { echo "ОШИБКА: $*" >&2; exit 1; }
 say() { echo "==> $*"; }
@@ -32,7 +35,7 @@ usage() {
 Netcraze NVR Manager installer
 
 Использование:
-  $0 install [--binary PATH] [--storage PATH] [--no-deps] [--no-start]
+  $0 install --key KEY [--binary PATH] [--storage PATH] [--no-deps] [--no-start]
   $0 update [--binary PATH] [--no-deps] [--no-start]
   $0 rollback
   $0 uninstall [--purge] [--purge-archive]
@@ -46,9 +49,10 @@ Netcraze NVR Manager installer
   status    показать версию, состояние службы и путь хранилища
 
 Опции:
+  --key KEY      одноразовый ключ установки (обязателен для install)
   --binary PATH  взять бинарник из указанного места (иначе ./bin/netcraze-nvr)
   --storage PATH инициализировать внешний накопитель и прописать его в конфигурацию
-  --no-deps      не устанавливать ffmpeg, ffprobe и go2rtc через opkg
+  --no-deps      не устанавливать ffmpeg, ffprobe, go2rtc и curl через opkg
   --no-start     не запускать службу после установки или обновления
   --purge        при удалении также удалить каталоги конфигурации и состояния
   --purge-archive при удалении удалить archive/exports и маркер на внешнем накопителе
@@ -62,7 +66,7 @@ require_value() {
   [ "$#" -ge 2 ] || die "для $1 нужно значение"
 }
 
-# Parse common options. Sets BINARY, STORAGE, NO_DEPS, NO_START, PURGE,
+# Parse common options. Sets BINARY, STORAGE, KEY, NO_DEPS, NO_START, PURGE,
 # PURGE_ARCHIVE, SKIP_ARCH.
 BINARY=""
 STORAGE=""
@@ -73,6 +77,8 @@ PURGE_ARCHIVE=0
 SKIP_ARCH=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --key)
+      require_value "$@"; KEY=$2; shift 2 ;;
     --binary)
       require_value "$@"; BINARY=$2; shift 2 ;;
     --storage)
@@ -131,7 +137,7 @@ check_platform() {
   fi
   if [ "$NO_DEPS" != "1" ]; then
     if ! have opkg && [ ! -x "$PREFIX/bin/opkg" ]; then
-      die "opkg не найден. Установите компонент OPKG/Entware в интерфейсе Netcraze или используйте --no-deps, если ffmpeg, ffprobe и go2rtc уже установлены."
+      die "opkg не найден. Установите компонент OPKG/Entware в интерфейсе Netcraze или используйте --no-deps, если нужные пакеты уже установлены."
     fi
   fi
   mem_kb=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo 2>/dev/null || echo 0)
@@ -148,6 +154,45 @@ check_platform() {
   if [ -n "${free_kb:-}" ] && [ "$free_kb" -lt 120000 ] 2>/dev/null; then
     echo "ВНИМАНИЕ: на $PREFIX свободно менее 120 МиБ; для go2rtc и ffmpeg может понадобиться больше места."
   fi
+}
+
+activate_key() {
+  [ -n "$KEY" ] || die "для установки нужен одноразовый ключ: добавьте --key NVR-XXXX-XXXX-XXXX-XXXX-XXXX. Ключ выдаёт владелец релиза."
+  clean_key=$(printf '%s' "$KEY" | LC_ALL=C tr -cd 'A-Za-z0-9-')
+  [ -n "$clean_key" ] || die "пустой ключ установки"
+  say "Проверяю одноразовый ключ"
+  payload=$(printf '{"key":"%s"}' "$clean_key")
+  body="${TMPDIR:-/tmp}/nvr-key.$$.body"
+  hdr="${TMPDIR:-/tmp}/nvr-key.$$.hdr"
+  : > "$body" || die "не удалось создать временный файл в ${TMPDIR:-/tmp}"
+  : > "$hdr" || { rm -f "$body"; die "не удалось создать временный файл в ${TMPDIR:-/tmp}"; }
+  code=000
+  if have curl; then
+    code=$(curl -sS --connect-timeout 10 --max-time 25 -o "$body" -w '%{http_code}' \
+      -H 'Content-Type: application/json' -d "$payload" "$ACTIVATION_URL" 2>/dev/null) || code=000
+  elif have wget && wget --help 2>&1 | grep -q -- '--post-data'; then
+    wget -q -S --header='Content-Type: application/json' --post-data="$payload" \
+      -O "$body" "$ACTIVATION_URL" 2>"$hdr" || true
+    code=$(grep -o 'HTTP/[0-9.]* [0-9][0-9][0-9]' "$hdr" 2>/dev/null | tail -n 1 | awk '{print $2}' || true)
+    [ -n "$code" ] || code=000
+  else
+    rm -f "$body" "$hdr"
+    die "для проверки ключа нужен curl (или GNU wget). Установите curl через opkg и повторите."
+  fi
+  ok=0
+  if grep -q '"ok":true' "$body" 2>/dev/null; then ok=1; fi
+  rm -f "$body" "$hdr"
+  case "$code" in
+    200)
+      [ "$ok" = "1" ] || die "сервер ключей вернул неожиданный ответ"
+      say "Ключ принят, он отмечен использованным"
+      ;;
+    404) die "ключ не найден. Проверьте, что скопировали его целиком." ;;
+    409) die "этот ключ уже использован. Нужен новый одноразовый ключ." ;;
+    429) die "слишком много попыток. Повторите через минуту." ;;
+    000) die "не удалось связаться с сервером ключей: $ACTIVATION_URL" ;;
+    *) die "сервер ключей отклонил установку (HTTP $code)." ;;
+  esac
 }
 
 resolve_binary() {
@@ -176,7 +221,7 @@ init_ctl() {
 install_deps() {
   [ "$NO_DEPS" = "1" ] && { say "Зависимости не проверяются (--no-deps)"; return 0; }
   missing=""
-  for c in ffmpeg ffprobe go2rtc; do
+  for c in ffmpeg ffprobe go2rtc curl; do
     if [ "$c" = "go2rtc" ]; then
       pkg="$PREFIX/bin/go2rtc"
     else
@@ -187,15 +232,15 @@ install_deps() {
     fi
   done
   if [ -z "$missing" ]; then
-    say "ffmpeg, ffprobe и go2rtc уже установлены"
+    say "ffmpeg, ffprobe, go2rtc и curl уже установлены"
     return 0
   fi
   say "Устанавливаю зависимости Entware:$missing"
   OPKG="$PREFIX/bin/opkg"
   [ -x "$OPKG" ] || OPKG=opkg
   "$OPKG" update >/dev/null 2>&1 || echo "ВНИМАНИЕ: opkg update не выполнен; пробую установку из текущих списков."
-  if ! "$OPKG" install ffmpeg ffprobe go2rtc; then
-    die "не удалось установить зависимости. Без интернета установите локальные IPK вручную через opkg install, затем повторите с --no-deps."
+  if ! "$OPKG" install ffmpeg ffprobe go2rtc curl; then
+    die "не удалось установить зависимости. Без интернета установите пакеты ffmpeg, ffprobe, go2rtc и curl вручную через opkg, затем повторите с --no-deps."
   fi
 }
 
@@ -293,6 +338,9 @@ cmd_install_or_update() {
   check_arch
   check_platform
   install_deps
+  if [ "$is_update" = "0" ]; then
+    activate_key
+  fi
   if [ "$is_update" = "1" ]; then
     [ -f "$BIN" ] || die "обновление невозможно: приложение не установлено в $BIN. Используйте install."
   fi

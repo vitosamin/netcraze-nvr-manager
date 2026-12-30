@@ -1,39 +1,32 @@
-# Установка за 2 шага
+# Установка с GitHub
 
-Нужны роутер Netcraze с включённым Entware/OPKG, доступ root по SSH и
-внешний накопитель. Установщик не меняет прошивку, сеть и firewall.
+Нужны роутер Netcraze с включённым Entware/OPKG, доступ root по SSH, интернет
+на роутере, внешний накопитель и одноразовый ключ от владельца репозитория.
+Установщик не меняет прошивку, сеть и firewall.
 
-## Шаг 1. Скачать архив
+## Одна команда
 
-Откройте [Releases](https://github.com/vitosamin/netcraze-nvr-manager/releases/latest)
-и скачайте файл для архитектуры роутера:
-
-| Архитектура | Файл |
-|---|---|
-| AArch64 (NC-4210 Titan SE, NC-1812 Ultra) | [netcraze-nvr_0.1.0_linux_arm64.tar.gz](https://github.com/vitosamin/netcraze-nvr-manager/releases/download/v0.1.0/netcraze-nvr_0.1.0_linux_arm64.tar.gz) |
-| ARMv7 | [netcraze-nvr_0.1.0_linux_armv7.tar.gz](https://github.com/vitosamin/netcraze-nvr-manager/releases/download/v0.1.0/netcraze-nvr_0.1.0_linux_armv7.tar.gz) |
-| MIPSel | [netcraze-nvr_0.1.0_linux_mipsel.tar.gz](https://github.com/vitosamin/netcraze-nvr-manager/releases/download/v0.1.0/netcraze-nvr_0.1.0_linux_mipsel.tar.gz) |
-
-Если не уверены в архитектуре, выполните на роутере `uname -m` и посмотрите
-`/opt/etc/opkg.conf`. Архив нужно скопировать на роутер, например в `/tmp`.
-Репозиторий приватный: для скачивания нужен вход в GitHub с доступом.
-
-## Шаг 2. Одна команда на роутере
-
-Пример для ARM64. Замените имя архива на своё и путь накопителя на реальную
-точку монтирования внешнего диска:
+На роутере в SSH под root:
 
 ```sh
-mkdir -p /tmp/nvr-install && tar -xzf /tmp/netcraze-nvr_0.1.0_linux_arm64.tar.gz -C /tmp/nvr-install && cd /tmp/nvr-install && ./install.sh install --storage /tmp/mnt/<uuid-накопителя>
+curl -fsSL https://raw.githubusercontent.com/vitosamin/netcraze-nvr-manager/main/install-github.sh -o /tmp/install-nvr.sh
+sh /tmp/install-nvr.sh --key NVR-XXXX-XXXX-XXXX-XXXX-XXXX --storage /tmp/mnt/<uuid-накопителя>
 ```
 
-Если накопитель пока не выбран, уберите `--storage ...` и выберите его позже
-в разделе "Хранилище".
+Замените `<uuid-накопителя>` на реальную точку монтирования внешнего диска
+(`ls /tmp/mnt/`). Если накопитель пока не выбран, уберите `--storage ...` и
+выберите его позже в разделе "Хранилище".
 
-Установщик проверит архитектуру, RAM и место, при необходимости поставит
-`ffmpeg`, `ffprobe`, `go2rtc` через `opkg`, установит службу и автозапуск.
-Для `opkg` нужен интернет на роутере, либо заранее установленные пакеты и
-флаг `--no-deps`.
+Что делает скрипт: определяет архитектуру по `uname -m` и `/opt/etc/opkg.conf`,
+скачивает архив последнего релиза с GitHub, сверяет SHA-256, распаковывает и
+запускает `install.sh`. Установщик проверяет ключ через
+`https://smartsystem39.ru/nvr-key/activate`, ставит пакеты Entware, службу и
+автозапуск.
+
+Ключ одноразовый: после проверки он помечается использованным, и повторная
+установка с ним будет отклонена. Если `curl` на роутере нет, скачайте
+`install-github.sh` с GitHub другим способом или установите `curl` через
+`opkg install curl`.
 
 ## После установки
 
@@ -42,6 +35,17 @@ cat /opt/etc/netcraze-nvr/initial-admin-password
 ```
 
 Откройте `http://<LAN-IP-роутера>:8088`, войдите как `admin` и смените
-временный пароль. Для удалённого доступа используйте только VPN.
+временный пароль.
 
-Подробности, IPK, обновление, откат и удаление: [docs/INSTALL.md](docs/INSTALL.md).
+## Ручной вариант
+
+Если нужно скачать архив вручную, возьмите на странице
+[Releases](https://github.com/vitosamin/netcraze-nvr-manager/releases/latest)
+файл для своей архитектуры (`arm64` для Titan SE и Ultra, `armv7`, `mipsel`),
+скопируйте его на роутер в `/tmp` и выполните:
+
+```sh
+mkdir -p /tmp/nvr-install && tar -xzf /tmp/netcraze-nvr_0.1.0_linux_arm64.tar.gz -C /tmp/nvr-install && cd /tmp/nvr-install && ./install.sh install --key NVR-XXXX-XXXX-XXXX-XXXX-XXXX --storage /tmp/mnt/<uuid-накопителя>
+```
+
+Подробности, обновление, откат и удаление: [docs/INSTALL.md](docs/INSTALL.md).
