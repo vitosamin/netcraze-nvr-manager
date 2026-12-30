@@ -45,7 +45,7 @@ function authDiagram() {
     <rect class="box-accent" x="180" y="48" width="170" height="104" rx="6"/>
     <circle class="led" cx="198" cy="67" r="3"/>
     <text x="208" y="71" class="text-strong">РОУТЕР · NVR CORE</text>
-    <text x="196" y="92">Go + FFmpeg stream copy</text>
+    <text x="196" y="92">Go + FFmpeg video copy</text>
     <text x="196" y="108">go2rtc · ONVIF · архив</text>
     <text x="196" y="124">2-8 камер · 1 ГБ RAM</text>
     <path class="line" d="M350 100 H396" stroke-dasharray="3 4"/>
@@ -66,12 +66,12 @@ function loginHTML(notice = "", tone = "error") {
       <div class="auth-brand">${brandMark()}<span class="brand-text"><strong>Netcraze NVR Manager</strong><span>локальное видеонаблюдение</span></span></div>
       <div class="auth-art-main">
         <h1>Видеонаблюдение остаётся в вашей сети</h1>
-        <p class="auth-lead">Роутер сам принимает RTSP-потоки, пишет архив на внешний накопитель и показывает live в браузере. Без облака, без перекодирования при записи и без открытых наружу портов по умолчанию.</p>
+        <p class="auth-lead">Роутер сам принимает RTSP-потоки, пишет архив на внешний накопитель и показывает live в браузере. Без облака, без перекодирования видео при записи и без открытых наружу портов по умолчанию.</p>
         ${authDiagram()}
       </div>
       <div class="auth-facts">
         <div class="fact"><strong>2-8</strong><span>камер на роутере</span></div>
-        <div class="fact"><strong>H.264 / H.265</strong><span>запись stream copy</span></div>
+        <div class="fact"><strong>H.264 / H.265</strong><span>видео stream copy</span></div>
         <div class="fact"><strong>0</strong><span>облачных сервисов</span></div>
       </div>
     </section>

@@ -533,7 +533,7 @@ async function renderArchive(view, ctx) {
   let tlWinEnd = 0;
   let loadSeq = 0;
 
-  view.innerHTML = `${pageLead("Поиск по дате, времени и камере. Оригинальные сегменты записаны без перекодирования; при необходимости браузер можно переключить на транскодирование H.265.", "")}
+  view.innerHTML = `${pageLead("Поиск по дате, времени и камере. Видео в оригинальных сегментах записано без перекодирования; при необходимости браузер можно переключить на транскодирование H.265.", "")}
     <div class="panel panel--pad" style="margin-bottom:16px">
       <div class="export-row" style="align-items:flex-end">
         <label class="field" style="flex:1 1 190px"><span class="field-label">Камера</span><select id="archCamera"><option value=""${cameraId === "" ? " selected" : ""}>Все камеры</option>${allCams.map((c) => `<option value="${esc(c.id)}"${c.id === cameraId ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
@@ -784,7 +784,7 @@ async function renderArchive(view, ctx) {
     renderPlayerPlaceholder();
     renderInfo(null);
     el.rangeBtn.disabled = cameraId === "";
-    el.rangeHint.textContent = cameraId === "" ? "Для экспорта интервала выберите одну камеру. Максимум 12 часов." : "Экспорт идёт без перекодирования. Максимум 12 часов.";
+    el.rangeHint.textContent = cameraId === "" ? "Для экспорта интервала выберите одну камеру. Максимум 12 часов." : "Экспорт идёт без перекодирования видео. Максимум 12 часов.";
     updateUrl(false);
     const bounds = dayBounds(dateStr);
     if (!bounds) return;
@@ -1204,7 +1204,7 @@ async function openCameraDialog(cam, opts = {}) {
       <div id="onvifDeviceResult" class="device-result hidden"></div>
       <div id="onvifProfilesBox" class="profile-box hidden">
         <div class="form-grid">
-          <div class="field"><label for="onvifMainProfile">Основной профиль для записи</label><select id="onvifMainProfile"></select><div class="hint">Запись идёт без перекодирования, stream copy.</div></div>
+          <div class="field"><label for="onvifMainProfile">Основной профиль для записи</label><select id="onvifMainProfile"></select><div class="hint">Видео пишется без перекодирования, stream copy; звук при наличии переводится в AAC.</div></div>
           <div class="field"><label for="onvifSubProfile">Дополнительный профиль для live</label><select id="onvifSubProfile"></select><div class="hint">Если не выбран, live использует основной поток.</div></div>
         </div>
       </div>
@@ -1827,7 +1827,7 @@ async function renderSettings(view, ctx) {
       </div>
     </div>
     <div class="panel">
-      <div class="panel-head"><div><h3 class="panel-title">Запись и архив</h3><div class="panel-sub">ffmpeg работает без перекодирования</div></div>${icon("archive", 18)}</div>
+      <div class="panel-head"><div><h3 class="panel-title">Запись и архив</h3><div class="panel-sub">видео пишется без перекодирования</div></div>${icon("archive", 18)}</div>
       <div class="panel-body">
         <div class="form-grid">
           ${numberField("setSegment", "Длина сегмента, секунд", cfg.recording.segment_seconds, 10, 600, "Меньше сегмент: точнее шкала и меньше потеря при сбое, но больше файлов.")}
@@ -2184,7 +2184,7 @@ async function renderUpdates(view, ctx) {
     view.innerHTML = `<div class="page-head"><p>Версия приложения и компонентов. Обновление выполняется установщиком из локального пакета: веб-интерфейс не скачивает файлы и не запускает команды.</p><div class="page-actions"><button type="button" class="btn btn--sm" id="updatesRefresh">${icon("refresh", 15)}Обновить</button></div></div>
       <div class="status-band">
         <div class="stat"><div class="stat-label">Netcraze NVR Manager</div><div class="stat-value" style="font-size:22px">${esc(res.version || state.version || "-")}</div><div class="stat-meta">режим обновления: ${esc(res.mode || "offline")}</div></div>
-        <div class="stat"><div class="stat-label">Прошивка камер</div><div class="stat-value" style="font-size:22px">ONVIF / RTSP</div><div class="stat-meta">запись stream copy, без перекодирования</div></div>
+        <div class="stat"><div class="stat-label">Прошивка камер</div><div class="stat-value" style="font-size:22px">ONVIF / RTSP</div><div class="stat-meta">видео stream copy, без перекодирования</div></div>
         <div class="stat"><div class="stat-label">Зависимости</div><div class="stat-value">${comps.filter((c) => c.available).length}<span class="unit"> / ${comps.length}</span></div><div class="stat-meta">ffmpeg, ffprobe, go2rtc</div></div>
         <div class="stat"><div class="stat-label">Автономность</div><div class="stat-value" style="font-size:22px">0</div><div class="stat-meta">облачных сервисов и внешних CDN</div></div>
       </div>

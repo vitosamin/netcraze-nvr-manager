@@ -15,6 +15,7 @@ KEY=""
 STORAGE=""
 VERSION=""
 FORCE_ARCH=""
+UPDATE=0
 NO_DEPS=0
 NO_START=0
 SKIP_ARCH_CHECK=0
@@ -38,19 +39,22 @@ usage() {
 Использование:
   $0 --key KEY [--storage PATH] [--version VERSION] [--arch ARCH]
      [--no-deps] [--no-start] [--skip-arch-check]
+  $0 --update [--version VERSION] [--arch ARCH]
+     [--no-deps] [--no-start] [--skip-arch-check]
 
 Опции:
-  --key KEY      одноразовый ключ установки (обязателен)
+  --key KEY      одноразовый ключ установки (обязателен для установки)
+  --update       обновить существующую установку без ключа
   --storage PATH путь к внешнему накопителю
-  --version V    версия релиза, например 0.1.0 (по умолчанию последний релиз)
+  --version V    версия релиза, например 0.1.1 (по умолчанию последний релиз)
   --arch ARCH    arm64, armv7, mipsel или amd64 (по умолчанию определяется сам)
   --no-deps      не устанавливать пакеты Entware через opkg
   --no-start     не запускать службу после установки
   --skip-arch-check  пропустить проверку архитектуры (только для стенда)
 
 Скрипт скачивает релиз с GitHub, проверяет SHA-256, распаковывает архив и
-запускает install.sh. Установщик проверяет одноразовый ключ на сервере
-активации и списывает его.
+запускает install.sh. При установке установщик проверяет одноразовый ключ на
+сервере активации и списывает его. При обновлении ключ не нужен.
 EOF
 }
 
@@ -64,6 +68,7 @@ while [ "$#" -gt 0 ]; do
     --storage) require_value "$@"; STORAGE=$2; shift 2 ;;
     --version) require_value "$@"; VERSION=$2; shift 2 ;;
     --arch) require_value "$@"; FORCE_ARCH=$2; shift 2 ;;
+    --update) UPDATE=1; shift ;;
     --no-deps) NO_DEPS=1; shift ;;
     --no-start) NO_START=1; shift ;;
     --skip-arch-check) SKIP_ARCH_CHECK=1; shift ;;
@@ -72,10 +77,17 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-[ -n "$KEY" ] || die "нужен одноразовый ключ: --key NVR-XXXX-XXXX-XXXX-XXXX-XXXX"
-case "$KEY" in
-  *[!A-Za-z0-9-]*) die "ключ должен состоять из латинских букв, цифр и дефисов" ;;
-esac
+if [ "$UPDATE" = "0" ]; then
+  [ -n "$KEY" ] || die "нужен одноразовый ключ: --key NVR-XXXX-XXXX-XXXX-XXXX-XXXX. Для обновления используйте --update."
+fi
+if [ -n "$KEY" ]; then
+  case "$KEY" in
+    *[!A-Za-z0-9-]*) die "ключ должен состоять из латинских букв, цифр и дефисов" ;;
+  esac
+fi
+if [ "$UPDATE" = "1" ] && [ -n "$STORAGE" ]; then
+  die "--storage используется только при установке, не при обновлении"
+fi
 if [ -n "$VERSION" ]; then
   case "$VERSION" in
     *[!0-9A-Za-z._-]*) die "некорректная версия: $VERSION" ;;
@@ -160,11 +172,19 @@ mkdir -p "$WORKDIR/src" || die "не удалось создать катало�
 tar -xzf "$WORKDIR/$archive_name" -C "$WORKDIR/src" || die "не удалось распаковать архив"
 [ -f "$WORKDIR/src/install.sh" ] || die "в архиве нет install.sh"
 
-set -- install --key "$KEY"
-[ -n "$STORAGE" ] && set -- "$@" --storage "$STORAGE"
+if [ "$UPDATE" = "1" ]; then
+  set -- update
+else
+  set -- install --key "$KEY"
+  [ -n "$STORAGE" ] && set -- "$@" --storage "$STORAGE"
+fi
 [ "$NO_DEPS" = "1" ] && set -- "$@" --no-deps
 [ "$NO_START" = "1" ] && set -- "$@" --no-start
 [ "$SKIP_ARCH_CHECK" = "1" ] && set -- "$@" --skip-arch-check
 
-say "Запускаю установку"
+if [ "$UPDATE" = "1" ]; then
+  say "Запускаю обновление"
+else
+  say "Запускаю установку"
+fi
 (cd "$WORKDIR/src" && ./install.sh "$@")

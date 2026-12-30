@@ -6,7 +6,7 @@ Netcraze NVR Manager работает на роутере, где CPU и RAM д�
 другие службы. Поэтому ставка сделана на минимальное число процессов и
 операций:
 
-- запись только stream copy, без перекодирования;
+- запись видео в stream copy, без перекодирования; звук при наличии в AAC;
 - один статический Go-бинарник без CGO и внешних Go-модулей;
 - отдельный FFmpeg на записываемую камеру;
 - один go2rtc на все камеры и только для live;
@@ -36,12 +36,13 @@ Netcraze NVR Manager работает на роутере, где CPU и RAM д�
 
 1. Камера отдаёт RTSP-поток по TCP.
 2. `recorder` запускает FFmpeg с основным потоком камеры:
-   `-rtsp_transport tcp`, `-c copy`, сегментный muxer, fMP4, UTC-имена.
+   `-rtsp_transport tcp`, `-c:v copy`, `-c:a aac`, сегментный muxer, fMP4,
+   UTC-имена.
 3. FFmpeg пишет файлы в `<storage>/archive/<camera-id>/`.
 4. `archive` находит новые сегменты по mtime каталога, обновляет индекс и
    duration, не читая каждый файл заново.
 5. `api` отдаёт архив, шкалу и файлы; при экспорте FFmpeg склеивает сегменты
-   без перекодирования.
+   без перекодирования видео.
 6. `events` получает движение через ONVIF PullPoint. В режиме motion
    recorder всё равно пишет кольцо коротких сегментов, а retention удаляет
    сегменты без пересечения с событиями с учётом pre/post.
@@ -57,7 +58,7 @@ FFmpeg запускается с аргументами:
 
 ```text
 -rtsp_transport tcp -timeout 10000000 -i <main_url>
--map 0:v:0? -map 0:a:0? -c copy
+-map 0:v:0? -map 0:a:0? -c:v copy -c:a aac -b:a 48k
 -f segment -segment_time N -segment_atclocktime 1
 -reset_timestamps 1 -strftime 1 -segment_format mp4
 -segment_format_options movflags=+frag_keyframe+empty_moov+default_base_moof
@@ -205,7 +206,7 @@ Guard:
 3. Хранить события в том же `internal/events` и использовать их в retention и
    уведомлениях.
 
-В версии 0.1.0 распознавание на роутере и API детекций не реализованы, чтобы
+В версии 0.1.1 распознавание на роутере и API детекций не реализованы, чтобы
 не создавать нагрузку и не обещать несуществующие возможности.
 
 ## API (обзор)

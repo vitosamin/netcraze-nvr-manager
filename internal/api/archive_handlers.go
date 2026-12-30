@@ -127,7 +127,8 @@ func (s *Server) handleSegmentDownload(w http.ResponseWriter, r *http.Request) {
 }
 
 // transcodeSegment is an explicit, rate-limited fallback for browsers that
-// cannot decode H.265. The archive is always recorded with stream copy; only
+// cannot decode H.265. Video is always recorded with stream copy (audio is
+// converted to AAC); only
 // this on-demand playback path may use libx264.
 func (s *Server) transcodeSegment(w http.ResponseWriter, r *http.Request, seg archive.Segment) {
 	if s.app.Monitor.Guard() {

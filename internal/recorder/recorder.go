@@ -1,6 +1,7 @@
-// Package recorder supervises one FFmpeg process per recording camera. It
-// never transcodes: the only video operation is stream copy into fragmented
-// MP4 segments, which stay playable after a sudden power loss.
+// Package recorder supervises one FFmpeg process per recording camera. Video
+// is never transcoded: it is stream-copied into fragmented MP4 segments, which
+// stay playable after a sudden power loss. Audio is converted to AAC because
+// IP cameras often send G.711/PCM that MP4 cannot store.
 package recorder
 
 import (
@@ -398,7 +399,12 @@ func (r *runner) args(dir string) []string {
 		"-rtsp_transport", "tcp", "-timeout", timeoutUS,
 		"-i", r.cam.MainURL,
 		"-map", "0:v:0?", "-map", "0:a:0?",
-		"-c", "copy",
+		// Video is stream-copied. Audio is converted to AAC because many IP
+		// cameras send G.711/PCM, which the MP4 muxer cannot store; copying it
+		// makes FFmpeg fail with "Could not write header".
+		"-c:v", "copy",
+		"-c:a", "aac",
+		"-b:a", "48k",
 		"-f", "segment",
 		"-segment_time", strconv.Itoa(r.cfg.SegmentSeconds),
 		"-segment_atclocktime", "1",
