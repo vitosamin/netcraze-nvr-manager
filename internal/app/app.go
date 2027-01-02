@@ -26,6 +26,8 @@ type Options struct {
 	StateDir   string
 	RuntimeDir string
 	Version    string
+	Commit     string
+	BuildDate  string
 }
 
 type App struct {
@@ -42,6 +44,8 @@ type App struct {
 	Monitor     *monitor.Monitor
 
 	Version    string
+	Commit     string
+	BuildDate  string
 	ConfigDir  string
 	StateDir   string
 	RuntimeDir string
@@ -110,7 +114,8 @@ func New(opts Options) (*App, error) {
 	a := &App{
 		ConfigStore: cfgStore, Users: users, Sessions: sessions, Limiter: limiter, Logger: log,
 		Storage: st, Archive: arch, Events: evStore, Recorder: rec, Live: liveMgr, Monitor: mon,
-		Version: opts.Version, ConfigDir: opts.ConfigDir, StateDir: opts.StateDir, RuntimeDir: opts.RuntimeDir,
+		Version: opts.Version, Commit: opts.Commit, BuildDate: opts.BuildDate,
+		ConfigDir: opts.ConfigDir, StateDir: opts.StateDir, RuntimeDir: opts.RuntimeDir,
 		probeKick: make(chan struct{}, 1), archiveKick: make(chan struct{}, 1),
 		rt: map[string]*runtimeState{},
 	}

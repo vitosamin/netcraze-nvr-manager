@@ -2150,6 +2150,7 @@ async function renderSettings(view, ctx) {
 async function renderLogs(view, ctx) {
   let level = "INFO";
   let limit = 200;
+  const isAdmin = state.user && state.user.role === "admin";
   async function load() {
     const body = view.querySelector("#logBody");
     if (!body) return;
@@ -2168,7 +2169,7 @@ async function renderLogs(view, ctx) {
       if (retry) retry.addEventListener("click", load);
     }
   }
-  view.innerHTML = `<div class="page-head"><p>Журнал приложения с маскированием паролей и токенов. Файл app.log ограничен 2 МиБ и ротируется.</p><div class="page-actions"><button type="button" class="btn btn--sm" id="logsRefresh">${icon("refresh", 15)}Обновить</button></div></div>
+  view.innerHTML = `<div class="page-head"><p>Журнал приложения с маскированием паролей и токенов. Файл app.log ограничен 2 МиБ и ротируется.${isAdmin ? ' Кнопка "Скачать диагностику" собирает ZIP с логами и состоянием для передачи разработчику.' : ""}</p><div class="page-actions">${isAdmin ? `<button type="button" class="btn btn--sm btn--primary" id="logsDiag">${icon("download", 15)}Скачать диагностику</button>` : ""}<button type="button" class="btn btn--sm" id="logsRefresh">${icon("refresh", 15)}Обновить</button></div></div>
     <div class="panel">
       <div class="log-toolbar" style="padding:12px 16px;margin:0;border-bottom:1px solid var(--line)">
         <label class="field" style="flex:0 1 150px"><span class="field-label">Минимальный уровень</span><select id="logsLevel"><option value="INFO">INFO и выше</option><option value="WARN">WARN и выше</option><option value="ERROR">Только ошибки</option></select></label>
@@ -2179,6 +2180,22 @@ async function renderLogs(view, ctx) {
   view.querySelector("#logsLevel").addEventListener("change", (e) => { level = e.target.value; load(); });
   view.querySelector("#logsLimit").addEventListener("change", (e) => { limit = Number(e.target.value); load(); });
   view.querySelector("#logsRefresh").addEventListener("click", load);
+  const diagBtn = view.querySelector("#logsDiag");
+  if (diagBtn) {
+    diagBtn.addEventListener("click", async () => {
+      setBusy(diagBtn, true, "Сбор диагностики...");
+      try {
+        const blob = await apiBlob("/api/system/diagnostics", { method: "GET" });
+        const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
+        downloadBlob(blob, `netcraze-nvr-diagnostics-${stamp}.zip`);
+        toast("Диагностика сохранена", "ok");
+      } catch (err) {
+        toast(humanError(err), "error", 8000);
+      } finally {
+        setBusy(diagBtn, false);
+      }
+    });
+  }
   await load();
 }
 

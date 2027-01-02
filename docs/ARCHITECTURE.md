@@ -206,7 +206,7 @@ Guard:
 3. Хранить события в том же `internal/events` и использовать их в retention и
    уведомлениях.
 
-В версии 0.1.3 распознавание на роутере и API детекций не реализованы, чтобы
+В версии 0.1.4 распознавание на роутере и API детекций не реализованы, чтобы
 не создавать нагрузку и не обещать несуществующие возможности.
 
 ## API (обзор)
@@ -220,7 +220,8 @@ Guard:
 - `GET /api/archive`, `/api/archive/segment/{id}/play|download`,
   `POST /api/archive/export`.
 - `GET /api/events`, `GET/PUT /api/storage`, `GET /api/system/status`,
-  `GET /api/system/logs`, `GET /api/system/updates`,
+  `GET /api/system/logs`, `GET /api/system/diagnostics` (ZIP, только admin),
+  `GET /api/system/updates`,
   `GET/PUT /api/settings`, `POST /api/config/backup|restore`, `/api/users...`.
 - `GET /live/api/ws?src=...`, `GET /live/api/frame.jpeg?src=...`.
 

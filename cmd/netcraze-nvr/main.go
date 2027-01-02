@@ -20,7 +20,7 @@ import (
 )
 
 var (
-	version   = "0.1.3"
+	version   = "0.1.4"
 	commit    = "dev"
 	buildDate = "unknown"
 )
@@ -147,6 +147,7 @@ func runServe(args []string) {
 	}
 	a, err := app.New(app.Options{
 		ConfigDir: *configDir, StateDir: *stateDir, RuntimeDir: *runtimeDir, Version: version,
+		Commit: commit, BuildDate: buildDate,
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "не удалось запустить Netcraze NVR Manager:", err)

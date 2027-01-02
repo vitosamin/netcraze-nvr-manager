@@ -96,6 +96,7 @@ func New(a *app.App) (*Server, error) {
 
 	mux.HandleFunc("GET /api/system/status", s.auth(false, s.handleSystemStatus))
 	mux.HandleFunc("GET /api/system/logs", s.auth(false, s.handleLogs))
+	mux.HandleFunc("GET /api/system/diagnostics", s.auth(true, s.handleSystemDiagnostics))
 	mux.HandleFunc("GET /api/system/updates", s.auth(false, s.handleUpdates))
 
 	mux.HandleFunc("GET /live/", s.handleLive)

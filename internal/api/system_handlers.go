@@ -231,7 +231,7 @@ func (s *Server) estimates() estimatesView {
 	return out
 }
 
-func (s *Server) handleSystemStatus(w http.ResponseWriter, r *http.Request) {
+func (s *Server) systemStatus() map[string]any {
 	cfg := s.app.Config()
 	latest := s.app.Monitor.Latest()
 	st, stats, candidates := s.storageSnapshot()
@@ -255,7 +255,7 @@ func (s *Server) handleSystemStatus(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	hostname, _ := os.Hostname()
-	writeJSON(w, http.StatusOK, map[string]any{
+	return map[string]any{
 		"version": s.app.Version, "now": time.Now(), "started_at": s.startedAt,
 		"guard": s.app.Monitor.Guard(), "hardware": latest, "history": s.app.Monitor.History(),
 		"live": s.app.Live.Status(), "recorders": s.app.Recorder.Status(),
@@ -267,12 +267,17 @@ func (s *Server) handleSystemStatus(w http.ResponseWriter, r *http.Request) {
 		"system": map[string]any{
 			"hostname": hostname, "os": runtime.GOOS, "arch": runtime.GOARCH,
 			"go": runtime.Version(), "cpu_cores": sysinfo.NumCPU(),
+			"commit": s.app.Commit, "build_date": s.app.BuildDate,
 			"timezone": time.Local.String(), "config": map[string]any{
 				"segment_seconds": cfg.Recording.SegmentSeconds,
 				"probe_seconds":   cfg.Recording.ProbeSeconds,
 			},
 		},
-	})
+	}
+}
+
+func (s *Server) handleSystemStatus(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.systemStatus())
 }
 
 func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {

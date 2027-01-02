@@ -45,7 +45,7 @@ cat /opt/etc/netcraze-nvr/initial-admin-password
 скопируйте его на роутер в `/tmp` и выполните:
 
 ```sh
-mkdir -p /tmp/nvr-install && tar -xzf /tmp/netcraze-nvr_0.1.3_linux_arm64.tar.gz -C /tmp/nvr-install && cd /tmp/nvr-install && ./install.sh install --key NVR-XXXX-XXXX-XXXX-XXXX-XXXX --storage /tmp/mnt/<uuid-накопителя>
+mkdir -p /tmp/nvr-install && tar -xzf /tmp/netcraze-nvr_0.1.4_linux_arm64.tar.gz -C /tmp/nvr-install && cd /tmp/nvr-install && ./install.sh install --key NVR-XXXX-XXXX-XXXX-XXXX-XXXX --storage /tmp/mnt/<uuid-накопителя>
 ```
 
 Подробности, обновление, откат и удаление: [docs/INSTALL.md](docs/INSTALL.md).
